@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>পাড়ার টেপ টেনিস ক্রিকেট</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="scoreboard">
+    <div id="scoreLine">০/০</div>
+    <div id="ballLine">বল ০/৬ · ইনিংস ১</div>
+    <div id="targetLine"></div>
+  </div>
+  <div id="topButtons">
+    <button id="btnCamera" title="ক্যামেরা (V)">📷 ক্যামেরা</button>
+    <button id="btnPause" title="বিরতি">⏸ বিরতি</button>
+    <button id="btnMute" title="শব্দ">🔊 শব্দ</button>
+  </div>
+  <div id="aimBar">🎯 <span id="aimLabel">সোজা</span> <small>(A/D বা ←/→)</small></div>
+  <div id="timingWrap"><div id="timingRing"></div><div id="timingLabel">টাইমিং</div></div>
+  <div id="banter"></div>
+</div>
+
+<div id="banner" class="hidden"></div>
+
+<!-- Delivery select (bowling innings) -->
+<div id="deliveryPanel" class="hidden">
+  <div class="panelTitle">ডেলিভারি বেছে নাও (1–8)</div>
+  <div id="deliveryButtons"></div>
+  <div class="row">
+    <button id="btnLineL">← লাইন</button>
+    <button id="btnBowl" class="primary">🏏 বোল করো (Space)</button>
+    <button id="btnLineR">লাইন →</button>
+  </div>
+  <div id="lineLabel">লাইন: মাঝখানে</div>
+</div>
+
+<!-- Touch controls -->
+<div id="touchControls" class="hidden">
+  <button id="btnDefend" class="touchBtn">🛡 ডিফেন্ড<br><small>L</small></button>
+  <button id="btnGround" class="touchBtn big">🏏 গ্রাউন্ড<br><small>J / ক্লিক</small></button>
+  <button id="btnLoft" class="touchBtn">🚀 লফট<br><small>K</small></button>
+</div>
+
+<!-- Title / Setup -->
+<div id="menu" class="overlay">
+  <div class="card">
+    <h1>পাড়ার টেপ টেনিস<br>ক্রিকেট</h1>
+    <p class="sub">বাংলাদেশের পাড়ার ক্রিকেট · সোলো (লজিক্যাল বট) · অফলাইন</p>
+    <label>মাঠ (Venue)
+      <select id="venueSelect">
+        <option value="para">পাড়ার মাঠ</option>
+        <option value="gully">গলি</option>
+        <option value="rooftop">ছাদ</option>
+        <option value="paddy">ধানক্ষেত</option>
+        <option value="night">রাতের গলি (ফ্লাডলাইট)</option>
+        <option value="rainy">বর্ষার মাঠ</option>
+      </select>
+    </label>
+    <label>এক ইনিংসে বল
+      <select id="ballsSelect">
+        <option value="6">৬ বল (১ ওভার)</option>
+        <option value="12">১২ বল (২ ওভার)</option>
+        <option value="18">১৮ বল (৩ ওভার)</option>
+      </select>
+    </label>
+    <label>বটের কাঠিন্য
+      <select id="diffSelect">
+        <option value="easy">সহজ</option>
+        <option value="medium" selected>মাঝারি</option>
+        <option value="hard">কঠিন</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="ruleTrial" checked> প্রথম বল মাফ (First Ball Trial)</label>
+    <label class="check"><input type="checkbox" id="ruleSixOut"> ছয় মারলে আউট (Six = Out)</label>
+    <label class="check"><input type="checkbox" id="ruleBn" checked> স্কোর বাংলায় দেখাও</label>
+    <button id="btnStart" class="primary bigBtn">খেলো ▸ দাগ কাটা</button>
+    <div class="howto" id="lobbyBox">
+      <b>মাল্টিপ্লেয়ার লবি (LAN / Online)</b><br>
+      <label>তোমার নাম <input id="playerName" type="text" placeholder="নাম" maxlength="24"></label><br>
+      <label>LAN হোস্ট IP <input id="lanHost" type="text" placeholder="192.168.x.x (PC-এর IP)"></label><br>
+      <label>রুম কোড <input id="roomCode" type="text" placeholder="4 সংখ্যা" maxlength="6" size="6"></label><br>
+      <label>Relay URL <input id="relayUrl" type="text" placeholder="wss://…/ws (online)"></label><br>
+      <button id="btnLanHost">📶 LAN রুম বানাও</button>
+      <button id="btnLanJoin">LAN রুমে যোগ দাও</button>
+      <button id="btnOnlineHost">🌐 Online রুম (Relay)</button>
+      <button id="btnP2P">Online P2P (WebRTC)</button>
+      <div id="lobbyStatus">সোলো খেলতে সরাসরি “খেলো” চাপো। LAN: PC-তে <code>start-host.bat</code> চালাও।</div>
+      <input id="inviteLink" class="hidden" type="text" readonly size="40">
+    </div>
+    <div class="howto">
+      <b>কীভাবে খেলবে:</b> বল আসার সময় রিংটা ছোট হয়ে হলুদ টার্গেটে মিলবে — ঠিক তখন চাপো!<br>
+      <b>ব্যাটিং:</b> J/ক্লিক = গ্রাউন্ড শট · K = লফট · L = ডিফেন্ড · A/D = দিক বদলাও<br>
+      <b>বোলিং (২য় ইনিংস):</b> 1–8 ডেলিভারি বেছে Space চাপো
+    </div>
+  </div>
+</div>
+
+<!-- Daag Kata -->
+<div id="daag" class="overlay hidden">
+  <div class="card">
+    <h2>দাগ কাটা — ব্যাটিং অর্ডার</h2>
+    <p class="sub">টসের দাগ কাটো, কে আগে ব্যাট করবে দেখো</p>
+    <div id="daagList"></div>
+    <button id="btnDaag" class="primary">✂ দাগ কাটো</button>
+    <button id="btnDaagGo" class="bigBtn hidden">মাঠে নামো ▸</button>
+  </div>
+</div>
+
+<!-- Result -->
+<div id="result" class="overlay hidden">
+  <div class="card">
+    <h2 id="resultTitle">ম্যাচ শেষ</h2>
+    <div id="resultBody"></div>
+    <div id="scorecard"></div>
+    <button id="btnAgain" class="primary bigBtn">আবার খেলো</button>
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+<script type="module" src="lobby.js"></script>
+</body>
+</html>
